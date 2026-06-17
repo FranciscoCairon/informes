@@ -21,14 +21,25 @@
 (async () => {
   const msg = document.getElementById('msg');
   try {
-    // Solo se permite cargar informes desde el proyecto Supabase de Francisco Silva
     const PROYECTO = 'kruqtizdbkgszmbwvbft.supabase.co';
-    const r = new URLSearchParams(location.search).get('r');
-    if (!r) throw new Error('Falta el enlace del informe.');
-    const u = new URL(r);
-    if (u.hostname !== PROYECTO) throw new Error('Origen del informe no permitido.');
-    if (!u.pathname.startsWith('/storage/v1/object/public/')) throw new Error('Ruta no válida.');
-    const res = await fetch(u.href);
+    const BUCKET = 'reports';
+    const params = new URLSearchParams(location.search);
+    let href;
+    const i = params.get('i'); // id corto (carpeta del informe)
+    const r = params.get('r'); // compatibilidad: URL completa antigua
+    if (i) {
+      // solo se permiten ids con caracteres seguros
+      if (!/^[a-z0-9\-]+$/i.test(i)) throw new Error('Identificador no válido.');
+      href = 'https://' + PROYECTO + '/storage/v1/object/public/' + BUCKET + '/' + i + '/index.html';
+    } else if (r) {
+      const u = new URL(r);
+      if (u.hostname !== PROYECTO) throw new Error('Origen del informe no permitido.');
+      if (!u.pathname.startsWith('/storage/v1/object/public/')) throw new Error('Ruta no válida.');
+      href = u.href;
+    } else {
+      throw new Error('Falta el identificador del informe.');
+    }
+    const res = await fetch(href);
     if (!res.ok) throw new Error('No se pudo cargar el informe (' + res.status + ').');
     const html = await res.text();
     document.open();
